@@ -8,7 +8,30 @@ This is the code accompanying the CrownRoute paper on instance segmentation of i
 
 ## From one box to one training target
 
-![Schematic of one crown and its box. Route I refines a candidate covering most of the crown. Route II uses the RGB pixels and box to reconstruct a mask when the candidate covers only a small region.](docs/figures/routes-en.png)
+These UAV images show two litchi trees from Figure 5 of the paper. Follow each row from the yellow box to the selected candidate and then to the mask used for training.
+
+| Route | RGB patch + box | FastSAM candidate | CrownRoute mask |
+| :--- | :---: | :---: | :---: |
+| **Route I<br>Refine** | ![Crown beside a red path](docs/figures/orchard/refine-path-box.png) | ![Candidate follows most of the crown edge](docs/figures/orchard/refine-path-candidate.png) | ![Refined mask follows the boxed crown](docs/figures/orchard/refine-path-output.png) |
+| **Route II<br>Rebuild** | ![Target crown in the upper part of the patch](docs/figures/orchard/rebuild-overlap-box.png) | ![Candidate spills onto the lower tree](docs/figures/orchard/rebuild-overlap-candidate.png) | ![Reconstructed mask stays within the upper box](docs/figures/orchard/rebuild-overlap-output.png) |
+
+**Route I** keeps the outline of the tree beside the red path and adjusts its edges. **Route II** handles a different problem. The candidate includes foliage from the tree below the box, so CrownRoute rebuilds the mask from the RGB pixels inside the box.
+
+<details>
+<summary>Two more route examples and a reconstruction excluded from training</summary>
+
+| Route | RGB patch + box | FastSAM candidate | CrownRoute mask |
+| :--- | :---: | :---: | :---: |
+| **Route I<br>Refine** | ![Crown at the left edge](docs/figures/orchard/refine-edge-box.png) | ![Candidate beside the dark roof](docs/figures/orchard/refine-edge-candidate.png) | ![Refined crown at the edge](docs/figures/orchard/refine-edge-output.png) |
+| **Route II<br>Rebuild** | ![Target at the upper left](docs/figures/orchard/rebuild-fragment-box.png) | ![Small isolated candidate](docs/figures/orchard/rebuild-fragment-candidate.png) | ![Mask reconstructed from RGB and box](docs/figures/orchard/rebuild-fragment-output.png) |
+
+In Figure 2, example C produces the orange mask below. The record fails the admission rule and is excluded from standard training (Final-C).
+
+| RGB patch + box | Reconstruction excluded from training |
+| :---: | :---: |
+| ![Crown by the roof in the upper right](docs/figures/orchard/excluded-box.png) | ![Orange overlay of the unadmitted reconstruction](docs/figures/orchard/excluded-output.png) |
+
+</details>
 
 FastSAM-s generates a pool of candidates once per image patch. Each annotated box selects a candidate independently. CrownRoute checks the refinement route first, using the association score, box overlap and fraction of the candidate inside the box.
 
@@ -18,7 +41,30 @@ FastSAM-s generates a pool of candidates once per image patch. Each annotated bo
 | Difficult match eligible for reconstruction | **Route II** builds a mask from RGB and the box, applies the same normalization, and checks a fixed admission rule using features saved at association. | An admitted mask enters as **Final-B**. |
 | No valid candidate, no eligible route, or failed admission | The standard builder sets the record aside. | **Final-C** is excluded from the standard set. |
 
-The illustration shows the two accepted routes. The paper's standard set has **4,778 Final-A + 2,079 Final-B = 6,857 training records**. Each record supplies an RGB patch, an instance mask and a box derived from that mask to a Mask R-CNN student. Several records can come from the same patch. [Construction rules and input format](docs/c1-sources.md)
+The paper's standard set has **4,778 Final-A + 2,079 Final-B = 6,857 training records**. Each record supplies an RGB patch, an instance mask and a box derived from that mask to a Mask R-CNN student. Several records can come from the same patch. [Construction rules and input format](docs/c1-sources.md)
+
+## When the candidate misses the tree
+
+The first candidate below joins two crowns across a path. The second picks up only a small part of the tree. These examples from Figure 1 use **yellow** for the weak box, **cyan** for the candidate and **green** for the constructed mask.
+
+| Case | RGB patch + box | FastSAM candidate | CrownRoute mask |
+| :--- | :---: | :---: | :---: |
+| **Neighboring<br>crown** | ![Box marks the upper crown](docs/figures/orchard/adjacent-box.png) | ![Candidate joins two crowns across a path](docs/figures/orchard/adjacent-candidate.png) | ![Constructed mask covers the upper crown](docs/figures/orchard/adjacent-output.png) |
+| **Low<br>coverage** | ![Crown between blue roofs](docs/figures/orchard/undercoverage-box.png) | ![Tiny candidate near the bottom of the box](docs/figures/orchard/undercoverage-candidate.png) | ![Mask spans more of the boxed canopy](docs/figures/orchard/undercoverage-output.png) |
+
+<details>
+<summary>Four more cases from Figure 1 · background, irregular crowns, roofs and narrow structures</summary>
+
+| Case | RGB patch + box | FastSAM candidate | CrownRoute mask |
+| :--- | :---: | :---: | :---: |
+| **Background<br>interference** | ![Tree next to a path](docs/figures/orchard/background-box.png) | ![Candidate extends over the path](docs/figures/orchard/background-candidate.png) | ![Constructed crown mask within the box](docs/figures/orchard/background-output.png) |
+| **Irregular<br>crown** | ![Irregular canopy at the edge](docs/figures/orchard/irregular-box.png) | ![Candidate covers a small central region](docs/figures/orchard/irregular-candidate.png) | ![Construction follows separated foliage](docs/figures/orchard/irregular-output.png) |
+| **Roof<br>confusion** | ![Tree beside a white roof](docs/figures/orchard/roof-box.png) | ![Candidate follows the roof](docs/figures/orchard/roof-candidate.png) | ![Same-box construction shown for comparison](docs/figures/orchard/roof-output.png) |
+| **Thin<br>structure** | ![Tree crossed by a narrow line](docs/figures/orchard/thin-structure-box.png) | ![Candidate follows a narrow line](docs/figures/orchard/thin-structure-candidate.png) | ![Constructed mask covers the tree](docs/figures/orchard/thin-structure-output.png) |
+
+The roof example pairs a saved candidate with a construction for the same box from a separate run. The panels illustrate the difference in coverage.
+
+</details>
 
 ## What changes when difficult candidates are reconstructed?
 
@@ -78,7 +124,7 @@ This command uses only the Python standard library. It calculates Peak, Top-5, n
 
 ## Availability
 
-This repository provides the paper's source code and synthetic example. The authors keep the manuscript, research images, original annotations, complete supervision sets and model weights separately. See the [distribution scope and third-party notices](docs/distribution.md).
+This repository provides the source code, a synthetic CPU example and selected panels from Figures 1, 2 and 5 of the paper. The authors keep the manuscript, original imagery, annotations, complete supervision sets and model weights separately. See the [distribution scope and third-party notices](docs/distribution.md).
 
 ## License
 

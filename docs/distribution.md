@@ -16,4 +16,4 @@ Upstream providers distribute their respective implementations and model weights
 
 The student loss uses torchvision's RoI mask-projection interface and retains its target-extraction structure. The repository includes the [torchvision BSD 3-Clause license notice](TORCHVISION-LICENSE.txt).
 
-The authors keep the manuscript, original aerial images, real annotations, training masks, model weights and prediction files separately. The synthetic examples generate their inputs locally.
+The README displays selected UAV panels from Figures 1, 2 and 5 of the CrownRoute paper. These panels show the annotated boxes and mask overlays. The authors keep the manuscript, original aerial images, annotation files, training masks, model weights and prediction files separately. The CPU example generates its synthetic inputs locally.

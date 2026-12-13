@@ -8,7 +8,30 @@
 
 ## 一个树冠框怎样变成一个训练目标
 
-![方法示意。路径 I 中，候选已覆盖大部分树冠，保留其轮廓并细化。路径 II 中，候选只覆盖局部，改由 RGB 图块与弱框重建掩码。](docs/figures/routes-zh.png)
+下面两组荔枝园无人机实拍图来自论文图 5。沿着每一行从左往右看，黄框标出目标树冠，中间是与框关联的候选，右边是交给学生模型的训练掩码。
+
+| 路径 | RGB 图块与弱框 | FastSAM 关联候选 | CrownRoute 构建结果 |
+| :--- | :---: | :---: | :---: |
+| **路径 I<br>细化** | ![红色步道旁的荔枝树冠](docs/figures/orchard/refine-path-box.png) | ![候选边界贴合大部分树冠](docs/figures/orchard/refine-path-candidate.png) | ![细化后保留树冠轮廓](docs/figures/orchard/refine-path-output.png) |
+| **路径 II<br>重建** | ![图块上方的目标树冠](docs/figures/orchard/rebuild-overlap-box.png) | ![候选延伸到下方邻树](docs/figures/orchard/rebuild-overlap-candidate.png) | ![重建掩码集中在上方框内](docs/figures/orchard/rebuild-overlap-output.png) |
+
+**路径 I** 中，红色步道旁的树冠轮廓已经比较完整，细化主要调整边缘。**路径 II** 中，候选把黄框下方的邻树也圈了进来，CrownRoute 根据框内的 RGB 像素重新构建掩码。
+
+<details>
+<summary>再看两组双路径实例，以及一组未纳入训练的重建结果</summary>
+
+| 路径 | RGB 图块与弱框 | FastSAM 关联候选 | CrownRoute 构建结果 |
+| :--- | :---: | :---: | :---: |
+| **路径 I<br>细化** | ![图块左侧边缘的树冠](docs/figures/orchard/refine-edge-box.png) | ![深色屋顶旁的候选](docs/figures/orchard/refine-edge-candidate.png) | ![细化后的边缘树冠](docs/figures/orchard/refine-edge-output.png) |
+| **路径 II<br>重建** | ![左上方的目标树冠](docs/figures/orchard/rebuild-fragment-box.png) | ![候选只有一小块](docs/figures/orchard/rebuild-fragment-candidate.png) | ![根据 RGB 和弱框重建的掩码](docs/figures/orchard/rebuild-fragment-output.png) |
+
+论文图 2 的样例 C 展示了另一种情况。右图橙色区域是重建出的掩码，这条记录未通过接纳判定，归入 Final-C。
+
+| RGB 图块与弱框 | 未纳入标准训练的重建结果 |
+| :---: | :---: |
+| ![黄框标出右上角屋顶旁的目标树冠](docs/figures/orchard/excluded-box.png) | ![橙色标出未接纳的重建掩码](docs/figures/orchard/excluded-output.png) |
+
+</details>
 
 FastSAM-s 为每幅图块生成一次候选池，每个树冠框独立从中关联候选。CrownRoute 根据关联评分、候选外接框与弱框的重叠程度、候选像素落在框内的比例，优先判断能否走细化路径。
 
@@ -18,7 +41,30 @@ FastSAM-s 为每幅图块生成一次候选池，每个树冠框独立从中关�
 | 候选较困难，但具备重建资格 | **路径 II** 从 RGB 与框重建掩码，经过同一规范化步骤，再用关联时保存的特征检查固定接纳条件。 | 接纳后记为 **Final-B**，纳入标准监督。 |
 | 无有效候选、不具备路径资格或未通过接纳 | 该记录退出标准构建流程。 | 记为 **Final-C**，不进入标准训练集。 |
 
-上图示意了两条成功构建掩码的路径。论文的标准训练集包含 **4,778 条 Final-A 和 2,079 条 Final-B，共 6,857 条实例记录**。每条记录向 Mask R-CNN 学生模型提供 RGB 图块、单株掩码及其外接框。同一图块可对应多株树和多条记录。[构建规则与输入格式](docs/c1-sources.md)
+论文的标准训练集包含 **4,778 条 Final-A 和 2,079 条 Final-B，共 6,857 条实例记录**。每条记录向 Mask R-CNN 学生模型提供 RGB 图块、单株掩码及其外接框。同一图块可对应多株树和多条记录。[构建规则与输入格式](docs/c1-sources.md)
+
+## 候选会在哪些地方出错？
+
+下面两组实拍图选自论文图 1。上排候选跨过小路，把相邻两株树连在一起。下排候选只覆盖树冠的一小部分。**黄色**表示弱框，**青色**表示候选，**绿色**表示构建掩码。
+
+| 场景 | RGB 图块与弱框 | FastSAM 关联候选 | CrownRoute 构建结果 |
+| :--- | :---: | :---: | :---: |
+| **相邻树冠<br>混入** | ![黄框标注上方树冠](docs/figures/orchard/adjacent-box.png) | ![候选跨过小路连成两株树冠](docs/figures/orchard/adjacent-candidate.png) | ![构建掩码覆盖上方树冠](docs/figures/orchard/adjacent-output.png) |
+| **候选覆盖<br>不足** | ![蓝色屋顶之间的树冠](docs/figures/orchard/undercoverage-box.png) | ![候选只覆盖框内下方一小块](docs/figures/orchard/undercoverage-candidate.png) | ![重建结果覆盖框内更大范围的冠层](docs/figures/orchard/undercoverage-output.png) |
+
+<details>
+<summary>展开另外四组实拍对照 · 背景干扰、不规则树冠、建筑物混淆和细长背景结构</summary>
+
+| 场景 | RGB 图块与弱框 | FastSAM 关联候选 | CrownRoute 构建结果 |
+| :--- | :---: | :---: | :---: |
+| **背景干扰** | ![小路旁的目标树](docs/figures/orchard/background-box.png) | ![候选延伸到路面](docs/figures/orchard/background-candidate.png) | ![框内构建的树冠掩码](docs/figures/orchard/background-output.png) |
+| **不规则<br>树冠** | ![边缘处的不规则冠层](docs/figures/orchard/irregular-box.png) | ![候选覆盖局部区域](docs/figures/orchard/irregular-candidate.png) | ![构建结果覆盖分散的枝叶](docs/figures/orchard/irregular-output.png) |
+| **建筑物<br>混淆** | ![白色屋顶旁的树冠](docs/figures/orchard/roof-box.png) | ![候选覆盖白色屋顶](docs/figures/orchard/roof-candidate.png) | ![同一弱框的构建结果对照](docs/figures/orchard/roof-output.png) |
+| **细长背景<br>结构** | ![细线穿过的树冠](docs/figures/orchard/thin-structure-box.png) | ![候选沿细线延伸](docs/figures/orchard/thin-structure-candidate.png) | ![构建掩码覆盖目标树冠](docs/figures/orchard/thin-structure-output.png) |
+
+建筑物混淆一例中的候选与构建结果来自不同批次，两者对应同一弱框，可对照观察覆盖范围。
+
+</details>
 
 ## 困难候选值得重建吗？
 
@@ -75,4 +121,4 @@ python tsu/summarize.py Supplementary_Data_S1_Trajectories.csv --verify Suppleme
 
 ## 数据和版本
 
-本仓库提供论文配套源码和合成示例。论文全文、原始航片、人工标注、完整训练监督集及模型权重由研究团队另行保存。第三方组件及其使用条款见[发布范围说明](docs/distribution.md)。
+本仓库提供论文配套源码、CPU 合成示例，以及论文图 1、图 2 和图 5 中的实拍对照图。研究团队另行保存论文全文、原始航片、人工标注、完整训练监督集及模型权重。第三方组件及其使用条款见[发布范围说明](docs/distribution.md)。
