@@ -8,28 +8,49 @@
 
 ## 一个树冠框怎样变成一个训练目标
 
-下面两组荔枝园无人机实拍图来自论文图 5。沿着每一行从左往右看，黄框标出目标树冠，中间是与框关联的候选，右边是交给学生模型的训练掩码。
+这两组荔枝园无人机实拍图来自论文图 5。每组从左到右依次为**黄框标注的树冠、FastSAM 关联候选、CrownRoute 构建的训练掩码**。
 
-| 路径 | RGB 图块与弱框 | FastSAM 关联候选 | CrownRoute 构建结果 |
-| :--- | :---: | :---: | :---: |
-| **路径 I<br>细化** | ![红色步道旁的荔枝树冠](docs/figures/orchard/refine-path-box.png) | ![候选边界贴合大部分树冠](docs/figures/orchard/refine-path-candidate.png) | ![细化后保留树冠轮廓](docs/figures/orchard/refine-path-output.png) |
-| **路径 II<br>重建** | ![图块上方的目标树冠](docs/figures/orchard/rebuild-overlap-box.png) | ![候选延伸到下方邻树](docs/figures/orchard/rebuild-overlap-candidate.png) | ![重建掩码集中在上方框内](docs/figures/orchard/rebuild-overlap-output.png) |
+**路径 I · 候选细化**　红色步道旁的树冠轮廓已经比较完整，细化主要调整边缘。
 
-**路径 I** 中，红色步道旁的树冠轮廓已经比较完整，细化主要调整边缘。**路径 II** 中，候选把黄框下方的邻树也圈了进来，CrownRoute 根据框内的 RGB 像素重新构建掩码。
+<p align="center">
+  <img src="docs/figures/orchard/refine-path-box.png" width="32%" alt="红色步道旁的荔枝树冠">
+  <img src="docs/figures/orchard/refine-path-candidate.png" width="32%" alt="候选边界贴合大部分树冠">
+  <img src="docs/figures/orchard/refine-path-output.png" width="32%" alt="细化后保留树冠轮廓">
+</p>
+
+**路径 II · RGB–框重建**　候选把黄框下方的邻树也圈了进来，CrownRoute 根据框内的 RGB 像素重新构建掩码。
+
+<p align="center">
+  <img src="docs/figures/orchard/rebuild-overlap-box.png" width="32%" alt="图块上方的目标树冠">
+  <img src="docs/figures/orchard/rebuild-overlap-candidate.png" width="32%" alt="候选延伸到下方邻树">
+  <img src="docs/figures/orchard/rebuild-overlap-output.png" width="32%" alt="重建掩码集中在上方框内">
+</p>
 
 <details>
 <summary>再看两组双路径实例，以及一组未纳入训练的重建结果</summary>
 
-| 路径 | RGB 图块与弱框 | FastSAM 关联候选 | CrownRoute 构建结果 |
-| :--- | :---: | :---: | :---: |
-| **路径 I<br>细化** | ![图块左侧边缘的树冠](docs/figures/orchard/refine-edge-box.png) | ![深色屋顶旁的候选](docs/figures/orchard/refine-edge-candidate.png) | ![细化后的边缘树冠](docs/figures/orchard/refine-edge-output.png) |
-| **路径 II<br>重建** | ![左上方的目标树冠](docs/figures/orchard/rebuild-fragment-box.png) | ![候选只有一小块](docs/figures/orchard/rebuild-fragment-candidate.png) | ![根据 RGB 和弱框重建的掩码](docs/figures/orchard/rebuild-fragment-output.png) |
+**路径 I · 图块边缘的树冠**
 
-论文图 2 的样例 C 展示了另一种情况。右图橙色区域是重建出的掩码，这条记录未通过接纳判定，归入 Final-C。
+<p align="center">
+  <img src="docs/figures/orchard/refine-edge-box.png" width="32%" alt="图块左侧边缘的树冠">
+  <img src="docs/figures/orchard/refine-edge-candidate.png" width="32%" alt="深色屋顶旁的候选">
+  <img src="docs/figures/orchard/refine-edge-output.png" width="32%" alt="细化后的边缘树冠">
+</p>
 
-| RGB 图块与弱框 | 未纳入标准训练的重建结果 |
-| :---: | :---: |
-| ![黄框标出右上角屋顶旁的目标树冠](docs/figures/orchard/excluded-box.png) | ![橙色标出未接纳的重建掩码](docs/figures/orchard/excluded-output.png) |
+**路径 II · 候选只覆盖局部枝叶**
+
+<p align="center">
+  <img src="docs/figures/orchard/rebuild-fragment-box.png" width="32%" alt="左上方的目标树冠">
+  <img src="docs/figures/orchard/rebuild-fragment-candidate.png" width="32%" alt="候选只有一小块">
+  <img src="docs/figures/orchard/rebuild-fragment-output.png" width="32%" alt="根据 RGB 和弱框重建的掩码">
+</p>
+
+**Final-C · 未纳入标准训练的重建结果**　论文图 2 样例 C 中，右图橙色区域是重建掩码。这条记录未通过接纳判定。
+
+<p align="center">
+  <img src="docs/figures/orchard/excluded-box.png" width="48%" alt="黄框标出右上角屋顶旁的目标树冠">
+  <img src="docs/figures/orchard/excluded-output.png" width="48%" alt="橙色标出未接纳的重建掩码">
+</p>
 
 </details>
 
@@ -45,22 +66,58 @@ FastSAM-s 为每幅图块生成一次候选池，每个树冠框独立从中关�
 
 ## 候选会在哪些地方出错？
 
-下面两组实拍图选自论文图 1。上排候选跨过小路，把相邻两株树连在一起。下排候选只覆盖树冠的一小部分。**黄色**表示弱框，**青色**表示候选，**绿色**表示构建掩码。
+论文图 1 展示了六种常见偏差。每组从左到右依次为**弱框（黄）、关联候选（青）、构建掩码（绿）**。
 
-| 场景 | RGB 图块与弱框 | FastSAM 关联候选 | CrownRoute 构建结果 |
-| :--- | :---: | :---: | :---: |
-| **相邻树冠<br>混入** | ![黄框标注上方树冠](docs/figures/orchard/adjacent-box.png) | ![候选跨过小路连成两株树冠](docs/figures/orchard/adjacent-candidate.png) | ![构建掩码覆盖上方树冠](docs/figures/orchard/adjacent-output.png) |
-| **候选覆盖<br>不足** | ![蓝色屋顶之间的树冠](docs/figures/orchard/undercoverage-box.png) | ![候选只覆盖框内下方一小块](docs/figures/orchard/undercoverage-candidate.png) | ![重建结果覆盖框内更大范围的冠层](docs/figures/orchard/undercoverage-output.png) |
+**相邻树冠混入**　候选跨过小路，把两株树连在一起。
+
+<p align="center">
+  <img src="docs/figures/orchard/adjacent-box.png" width="32%" alt="黄框标注上方树冠">
+  <img src="docs/figures/orchard/adjacent-candidate.png" width="32%" alt="候选跨过小路连成两株树冠">
+  <img src="docs/figures/orchard/adjacent-output.png" width="32%" alt="构建掩码覆盖上方树冠">
+</p>
+
+**候选覆盖不足**　候选只覆盖黄框右下方的一小块。
+
+<p align="center">
+  <img src="docs/figures/orchard/undercoverage-box.png" width="32%" alt="蓝色屋顶之间的树冠">
+  <img src="docs/figures/orchard/undercoverage-candidate.png" width="32%" alt="候选只覆盖框内下方一小块">
+  <img src="docs/figures/orchard/undercoverage-output.png" width="32%" alt="重建结果覆盖框内更大范围的冠层">
+</p>
 
 <details>
 <summary>展开另外四组实拍对照 · 背景干扰、不规则树冠、建筑物混淆和细长背景结构</summary>
 
-| 场景 | RGB 图块与弱框 | FastSAM 关联候选 | CrownRoute 构建结果 |
-| :--- | :---: | :---: | :---: |
-| **背景干扰** | ![小路旁的目标树](docs/figures/orchard/background-box.png) | ![候选延伸到路面](docs/figures/orchard/background-candidate.png) | ![框内构建的树冠掩码](docs/figures/orchard/background-output.png) |
-| **不规则<br>树冠** | ![边缘处的不规则冠层](docs/figures/orchard/irregular-box.png) | ![候选覆盖局部区域](docs/figures/orchard/irregular-candidate.png) | ![构建结果覆盖分散的枝叶](docs/figures/orchard/irregular-output.png) |
-| **建筑物<br>混淆** | ![白色屋顶旁的树冠](docs/figures/orchard/roof-box.png) | ![候选覆盖白色屋顶](docs/figures/orchard/roof-candidate.png) | ![同一弱框的构建结果对照](docs/figures/orchard/roof-output.png) |
-| **细长背景<br>结构** | ![细线穿过的树冠](docs/figures/orchard/thin-structure-box.png) | ![候选沿细线延伸](docs/figures/orchard/thin-structure-candidate.png) | ![构建掩码覆盖目标树冠](docs/figures/orchard/thin-structure-output.png) |
+**背景干扰**
+
+<p align="center">
+  <img src="docs/figures/orchard/background-box.png" width="32%" alt="小路旁的目标树">
+  <img src="docs/figures/orchard/background-candidate.png" width="32%" alt="候选延伸到路面">
+  <img src="docs/figures/orchard/background-output.png" width="32%" alt="框内构建的树冠掩码">
+</p>
+
+**截断或不规则树冠**
+
+<p align="center">
+  <img src="docs/figures/orchard/irregular-box.png" width="32%" alt="边缘处的不规则冠层">
+  <img src="docs/figures/orchard/irregular-candidate.png" width="32%" alt="候选覆盖局部区域">
+  <img src="docs/figures/orchard/irregular-output.png" width="32%" alt="构建结果覆盖分散的枝叶">
+</p>
+
+**建筑物混淆**
+
+<p align="center">
+  <img src="docs/figures/orchard/roof-box.png" width="32%" alt="白色屋顶旁的树冠">
+  <img src="docs/figures/orchard/roof-candidate.png" width="32%" alt="候选覆盖白色屋顶">
+  <img src="docs/figures/orchard/roof-output.png" width="32%" alt="同一弱框的构建结果对照">
+</p>
+
+**细长背景结构**
+
+<p align="center">
+  <img src="docs/figures/orchard/thin-structure-box.png" width="32%" alt="细线穿过的树冠">
+  <img src="docs/figures/orchard/thin-structure-candidate.png" width="32%" alt="候选沿细线延伸">
+  <img src="docs/figures/orchard/thin-structure-output.png" width="32%" alt="构建掩码覆盖目标树冠">
+</p>
 
 建筑物混淆一例中的候选与构建结果来自不同批次，两者对应同一弱框，可对照观察覆盖范围。
 
